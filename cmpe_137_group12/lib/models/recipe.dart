@@ -34,7 +34,6 @@ class Recipe {
   final String difficulty; // 'Easy', 'Medium', 'Hard', might want to rework idk yet
   final List<Ingredient> ingredients;
   final List<String> steps;
-  final String? imageUrl;
   final bool isFavorite;
   final List<String> collectionIds;
   final DateTime createdAt;
@@ -49,7 +48,6 @@ class Recipe {
     this.difficulty = 'Easy',
     required this.ingredients,
     required this.steps,
-    this.imageUrl,
     this.isFavorite = false,
     this.collectionIds = const [],
     required this.createdAt,
@@ -66,7 +64,6 @@ class Recipe {
         'difficulty': difficulty,
         'ingredients': ingredients.map((i) => i.toMap()).toList(),
         'steps': steps,
-        'imageUrl': imageUrl,
         'isFavorite': isFavorite,
         'collectionIds': collectionIds,
         'createdAt': Timestamp.fromDate(createdAt),
@@ -87,7 +84,6 @@ class Recipe {
         .map((i) => Ingredient.fromMap(i as Map<String, dynamic>))
         .toList(),
       steps: List<String>.from(data['steps'] ?? []),
-      imageUrl: data['imageUrl'],
       isFavorite: data['isFavorite'] ?? false,
       collectionIds: List<String>.from(data['collectionIds'] ?? []),
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
@@ -105,7 +101,6 @@ class Recipe {
     String? difficulty,
     List<Ingredient>? ingredients,
     List<String>? steps,
-    String? imageUrl,
     bool? isFavorite,
     List<String>? collectionIds,
 
@@ -119,7 +114,6 @@ class Recipe {
       difficulty: difficulty ?? this.difficulty,
       ingredients: ingredients ?? this.ingredients,
       steps: steps ?? this.steps,
-      imageUrl: imageUrl ?? this.imageUrl,
       isFavorite: isFavorite ?? this.isFavorite,
       collectionIds: collectionIds ?? this.collectionIds,
       createdAt: createdAt,
