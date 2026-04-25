@@ -14,13 +14,13 @@ class RecipeProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  /// Call this when the user signs in so all streams use the correct uid
+  /// call this when the user signs in so all streams use the correct uid
   void setUid(String? uid) {
     _uid = uid;
     notifyListeners();
   }
 
-  // ── Streams (use these in StreamBuilder widgets) ──────────────────
+  // streams (use these in StreamBuilder widgets)
 
   /// All recipes, newest first
   Stream<List<Recipe>> get recipesStream {
@@ -28,19 +28,19 @@ class RecipeProvider extends ChangeNotifier {
     return _firestore.recipesStream(_uid!);
   }
 
-  /// Favorites only
+  /// favs only
   Stream<List<Recipe>> get favoritesStream {
     if (_uid == null) return const Stream.empty();
     return _firestore.favoritesStream(_uid!);
   }
 
-  /// Recipes belonging to a specific collection
+  /// recipes belonging to a specific collection
   Stream<List<Recipe>> recipesByCollection(String collectionId) {
     if (_uid == null) return const Stream.empty();
     return _firestore.recipesByCollectionStream(_uid!, collectionId);
   }
 
-  /// Add a new recipe
+  /// add a new recipe
   Future<bool> addRecipe(Recipe recipe) async {
     if (_uid == null) return false;
     _setLoading(true);
