@@ -27,3 +27,15 @@ doc/api/
 
 .flutter-plugins
 .flutter-plugins-dependencies
+lib/firebase_options.dart
+ios/Runner/GoogleService-Info.plist
+android/app/google-services.json
+
+.DS_Store
+**/.DS_Store
+
+# IDE
+.idea/
+.vscode/
+
+firebase-debug.log
