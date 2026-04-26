@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
+//import 'package:provider/provider.dart';
+//import '../providers/auth_provider.dart';
 import 'recipes/recipe_list_screen.dart';
 import 'collections/collections_screen.dart';
 import 'shopping/shopping_list_screen.dart';
@@ -12,7 +12,6 @@ class HomeScreen extends StatefulWidget {
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
-
 }
 
 class _HomeScreenState extends State<HomeScreen> {
@@ -27,18 +26,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.read<AuthProvider>();
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Recipe Organizer'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Sign out',
-            onPressed: () => auth.signOut(),
-          ),
-        ],
       ),
       body: IndexedStack(
         index: _selectedIndex,
