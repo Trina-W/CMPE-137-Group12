@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
 import 'models/recipe.dart';
+import 'firebase_options.dart';
 
 // ============================================================
 // UI TESTING MODE — no Firebase needed
-// When your teammate adds you to the Firebase console,
 // replace this file with main_firebase.dart
 // ============================================================
 
