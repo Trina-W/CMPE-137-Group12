@@ -5,8 +5,7 @@ import 'recipes/recipe_list_screen.dart';
 import 'collections/collections_screen.dart';
 import 'shopping/shopping_list_screen.dart';
 
-/// Main home screen with bottom navigation.
-/// add your screens to the tabs list below.
+// Main home screen with bottom navigation.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -17,7 +16,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
-  // Add new top-level screens here
+  // Add new top level screens here
   final List<Widget> _screens = const [
     RecipeListScreen(),
     CollectionsScreen(),
