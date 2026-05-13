@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-//import 'package:provider/provider.dart';
-//import '../providers/auth_provider.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
 import 'recipes/recipe_list_screen.dart';
 import 'collections/collections_screen.dart';
 import 'shopping/shopping_list_screen.dart';
 
-/// Main home screen with bottom navigation.
-/// add your screens to the tabs list below.
+// Main home screen with bottom navigation.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -17,7 +16,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
-  // Add new top-level screens here
+  // Add new top level screens here
   final List<Widget> _screens = const [
     RecipeListScreen(),
     CollectionsScreen(),
@@ -26,9 +25,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.read<AuthProvider>();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Recipe Organizer'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Sign out',
+            onPressed: () => auth.signOut(),
+          ),
+        ],
       ),
       body: IndexedStack(
         index: _selectedIndex,
