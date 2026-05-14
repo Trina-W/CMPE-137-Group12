@@ -26,6 +26,8 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // context.watch ensures the screen rebuilds when RecipeProvider.setUid()
+    // is called in AuthGate.
     final provider = context.watch<RecipeProvider>();
 
     return Scaffold(
@@ -66,7 +68,9 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
             child: StreamBuilder<List<Recipe>>(
               stream: provider.recipesStream,
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
+                // Show loading only during initial fetch
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
 
@@ -82,16 +86,8 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
 
                 final allRecipes = snapshot.data ?? [];
 
-                // Filter by search query
-                final recipes = _searchQuery.isEmpty
-                    ? allRecipes
-                    : allRecipes
-                        .where((r) =>
-                            r.title.toLowerCase().contains(_searchQuery) ||
-                            r.description.toLowerCase().contains(_searchQuery))
-                        .toList();
-
-                if (allRecipes.isEmpty) {
+                // Empty state — no recipes yet
+                if (allRecipes.isEmpty && _searchQuery.isEmpty) {
                   return AppEmptyState(
                     icon: Icons.menu_book_outlined,
                     title: 'No recipes yet',
@@ -101,7 +97,16 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                   );
                 }
 
-                if (recipes.isEmpty) {
+                // Filter by search query
+                final recipes = _searchQuery.isEmpty
+                    ? allRecipes
+                    : allRecipes
+                        .where((r) =>
+                            r.title.toLowerCase().contains(_searchQuery) ||
+                            r.description.toLowerCase().contains(_searchQuery))
+                        .toList();
+
+                if (recipes.isEmpty && _searchQuery.isNotEmpty) {
                   return Center(
                     child: Text(
                       'No recipes match "$_searchQuery"',
@@ -118,6 +123,7 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                   itemBuilder: (context, index) {
                     final recipe = recipes[index];
                     return RecipeCard(
+                      key: ValueKey(recipe.id),
                       recipe: recipe,
                       onTap: () => Navigator.push(
                         context,
@@ -139,8 +145,6 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
           ),
         ],
       ),
-
-      // ── FAB to add recipe ────────────────────────────────────────
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openAddRecipe(context),
         tooltip: 'Add Recipe',
@@ -178,12 +182,7 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
     );
 
     if (confirmed == true && context.mounted) {
-      final success = await provider.deleteRecipe(recipe.id);
-      if (!success && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to delete recipe.')),
-        );
-      }
+      await provider.deleteRecipe(recipe.id);
     }
   }
 }
