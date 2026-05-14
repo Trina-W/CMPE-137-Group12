@@ -23,7 +23,8 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // context.watch ensures the UI rebuilds as soon as the UID is set in main.dart
+    // context.watch is critical here: it ensures the screen rebuilds
+    // when RecipeProvider.setUid() is called in your AuthGate.
     final provider = context.watch<RecipeProvider>();
 
     return Scaffold(
@@ -64,7 +65,7 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
             child: StreamBuilder<List<Recipe>>(
               stream: provider.recipesStream,
               builder: (context, snapshot) {
-                // Handle initial loading state
+                // Show loading indicator only during the initial fetch.
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     !snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
@@ -82,14 +83,14 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
 
                 final allRecipes = snapshot.data ?? [];
 
-                // ── Empty State: No recipes in Firebase ──────────────
+                // ── Empty State: No recipes found in Firebase for this user.
                 if (allRecipes.isEmpty && _searchQuery.isEmpty) {
                   return _EmptyState(
                     onAdd: () => _openAddRecipe(context),
                   );
                 }
 
-                // ── Filtered List: For Search ────────────────────────
+                // ── Filtering Logic ──────────────────────────────────
                 final recipes = _searchQuery.isEmpty
                     ? allRecipes
                     : allRecipes
@@ -107,7 +108,7 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                   );
                 }
 
-                // ── Render List ──────────────────────────────────────
+                // ── List Rendering ───────────────────────────────────
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
                   itemCount: recipes.length,
@@ -115,7 +116,7 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                   itemBuilder: (context, index) {
                     final recipe = recipes[index];
                     return _RecipeCard(
-                      key: ValueKey(recipe.id), // Stability during updates
+                      key: ValueKey(recipe.id), // Key maintains list state.
                       recipe: recipe,
                       onTap: () => _openEditRecipe(context, recipe),
                       onDelete: () => _confirmDelete(context, recipe, provider),
@@ -180,7 +181,7 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
   }
 }
 
-// ── Recipe Card Widget ───────────────────────────────────────────────────────
+// ── Recipe Card ──────────────────────────────────────────────────────────────
 class _RecipeCard extends StatelessWidget {
   final Recipe recipe;
   final VoidCallback onTap;
@@ -223,20 +224,33 @@ class _RecipeCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
+              // ── Image Handling ───────────────────────────
               Container(
                 width: 72,
                 height: 72,
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primaryContainer,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  Icons.restaurant_rounded,
-                  color: theme.colorScheme.primary,
-                  size: 32,
-                ),
+                child: recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty
+                    ? Image.network(
+                        recipe.imageUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Icon(
+                          Icons.restaurant_rounded,
+                          color: theme.colorScheme.primary,
+                        ),
+                      )
+                    : Icon(
+                        Icons.restaurant_rounded,
+                        color: theme.colorScheme.primary,
+                        size: 32,
+                      ),
               ),
               const SizedBox(width: 14),
+
+              // ── Recipe Info ────────────────────────────────────────
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -283,6 +297,8 @@ class _RecipeCard extends StatelessWidget {
                   ],
                 ),
               ),
+
+              // ── Quick Actions ──────────────────────────────────────
               Column(
                 children: [
                   IconButton(
@@ -310,7 +326,7 @@ class _RecipeCard extends StatelessWidget {
   }
 }
 
-// ── Empty State Widget ───────────────────────────────────────────────────────
+// ── Empty State ──────────────────────────────────────────────────────────────
 class _EmptyState extends StatelessWidget {
   final VoidCallback onAdd;
   const _EmptyState({super.key, required this.onAdd});
@@ -328,8 +344,9 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 20),
             Text(
               'No recipes yet',
-              style:
-                  theme.textTheme.titleLarge?.copyWith(color: Colors.grey[600]),
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: Colors.grey[600],
+              ),
             ),
             const SizedBox(height: 8),
             Text(
