@@ -116,13 +116,15 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                   itemCount: recipes.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
+                    final recipe = recipes[index]; 
                     return RecipeCard(
-                        recipe: recipes[index],
-                        onToggleFavorite: () => provider.toggleFavorite(
-                          recipes[index].id,
-                          recipes[index].isFavorite,
-                        ),
-                        onDelete: () => _confirmDelete(context, recipes[index], provider),
+                      recipe: recipe,
+                      onTap: () => _openEditRecipe(context, recipe), 
+                      onToggleFavorite: () => provider.toggleFavorite(
+                        recipe.id,
+                        recipe.isFavorite,
+                      ),
+                      onDelete: () => _confirmDelete(context, recipe, provider),
                     );
                   },
                 );

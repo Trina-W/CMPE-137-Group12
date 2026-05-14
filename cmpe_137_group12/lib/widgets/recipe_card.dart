@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import '../models/recipe.dart';
 
+/// Reusable recipe card used in RecipeListScreen, CollectionsScreen,
+/// and CollectionDetailScreen.
+///
+/// [onTap] opens the recipe detail/edit screen — tapping the image or info area.
+/// [deleteLabel] and [deleteIcon] let callers customize the delete action.
 class RecipeCard extends StatelessWidget {
   final Recipe recipe;
   final VoidCallback onToggleFavorite;
   final VoidCallback onDelete;
+  final VoidCallback? onTap;
   final String deleteLabel;
   final IconData deleteIcon;
 
@@ -13,6 +19,7 @@ class RecipeCard extends StatelessWidget {
     required this.recipe,
     required this.onToggleFavorite,
     required this.onDelete,
+    this.onTap,
     this.deleteLabel = 'Delete',
     this.deleteIcon = Icons.delete_outline,
   });
@@ -42,67 +49,73 @@ class RecipeCard extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
-            // Thumbnail placeholder
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                Icons.restaurant_rounded,
-                color: theme.colorScheme.primary,
-                size: 32,
+            // Thumbnail — tappable
+            GestureDetector(
+              onTap: onTap,
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.restaurant_rounded,
+                  color: theme.colorScheme.primary,
+                  size: 32,
+                ),
               ),
             ),
             const SizedBox(width: 14),
 
-            // Info
+            // Info — tappable
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    recipe.title,
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(Icons.timer_outlined,
-                          size: 13, color: Colors.grey[600]),
-                      const SizedBox(width: 3),
-                      Text(
-                        '${recipe.cookTimeMinutes} min',
-                        style: TextStyle(
-                            fontSize: 12, color: Colors.grey[600]),
-                      ),
-                      const SizedBox(width: 10),
-                      _DifficultyChip(
-                        label: recipe.difficulty,
-                        color: _difficultyColor(recipe.difficulty),
-                      ),
-                    ],
-                  ),
-                  if (recipe.description.isNotEmpty) ...[
-                    const SizedBox(height: 4),
+              child: GestureDetector(
+                onTap: onTap,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      recipe.description,
-                      style: TextStyle(
-                          fontSize: 12, color: Colors.grey[500]),
+                      recipe.title,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(Icons.timer_outlined,
+                            size: 13, color: Colors.grey[600]),
+                        const SizedBox(width: 3),
+                        Text(
+                          '${recipe.cookTimeMinutes} min',
+                          style: TextStyle(
+                              fontSize: 12, color: Colors.grey[600]),
+                        ),
+                        const SizedBox(width: 10),
+                        _DifficultyChip(
+                          label: recipe.difficulty,
+                          color: _difficultyColor(recipe.difficulty),
+                        ),
+                      ],
+                    ),
+                    if (recipe.description.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        recipe.description,
+                        style: TextStyle(
+                            fontSize: 12, color: Colors.grey[500]),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
 
-            // Actions
+            // Actions — favorite + delete (not tappable for nav)
             Column(
               children: [
                 IconButton(
@@ -119,8 +132,7 @@ class RecipeCard extends StatelessWidget {
                       : 'Add to favorites',
                 ),
                 IconButton(
-                  icon: Icon(deleteIcon,
-                      color: Colors.red[300], size: 20),
+                  icon: Icon(deleteIcon, color: Colors.red[300], size: 20),
                   onPressed: onDelete,
                   tooltip: deleteLabel,
                 ),
