@@ -38,3 +38,5 @@ cmpe_137_group12/lib/firebase_options.dart
 cmpe_137_group12/ios/Runner/GoogleService-Info.plist
 cmpe_137_group12/android/app/google-services.json
 cmpe_137_group12/macos/Flutter/GeneratedPluginRegistrant.swift
+cmpe_137_group12/macos/Flutter/ephemeral/flutter_export_environment.sh
+cmpe_137_group12/macos/Flutter/ephemeral/Flutter-Generated.xcconfig

@@ -2,8 +2,6 @@ import 'package:flutter/foundation.dart';
 import '../models/collection.dart';
 import '../services/firestore_service.dart';
 
-/// Manages collection state (Favorites are handled by isFavorite on recipes).
-/// Building the collections screen should use this provider.
 class CollectionProvider extends ChangeNotifier {
   final FirestoreService _firestore = FirestoreService();
 
@@ -25,23 +23,25 @@ class CollectionProvider extends ChangeNotifier {
     return _firestore.collectionsStream(_uid!);
   }
 
+
   // Create
-  Future<bool> createCollection(String name) async {
-    if (_uid == null) return false;
-    if (name.trim().isEmpty) {
+  Future<String?> createCollection(String name) async {
+    if (_uid == null) return null;
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
       _errorMessage = 'Collection name cannot be empty.';
       notifyListeners();
-      return false;
+      return null;
     }
     _setLoading(true);
     _clearError();
     try {
-      await _firestore.addCollection(_uid!, name.trim());
-      return true;
+      final id = await _firestore.addCollection(_uid!, trimmed);
+      return id;
     } catch (e) {
-      _errorMessage = 'Failed to create collection.';
+      _errorMessage = 'Failed to create collection. Please try again.';
       notifyListeners();
-      return false;
+      return null;
     } finally {
       _setLoading(false);
     }
@@ -50,7 +50,8 @@ class CollectionProvider extends ChangeNotifier {
   // Update
   Future<bool> renameCollection(String collectionId, String newName) async {
     if (_uid == null) return false;
-    if (newName.trim().isEmpty) {
+    final trimmed = newName.trim();
+    if (trimmed.isEmpty) {
       _errorMessage = 'Collection name cannot be empty.';
       notifyListeners();
       return false;
@@ -58,7 +59,7 @@ class CollectionProvider extends ChangeNotifier {
     _setLoading(true);
     _clearError();
     try {
-      await _firestore.updateCollection(_uid!, collectionId, newName.trim());
+      await _firestore.updateCollection(_uid!, collectionId, trimmed);
       return true;
     } catch (e) {
       _errorMessage = 'Failed to rename collection.';

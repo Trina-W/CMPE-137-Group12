@@ -30,14 +30,20 @@ class FirestoreService {
   }
 
   /// real-time stream of FAVORITE recipes only
-  Stream<List<Recipe>> favoritesStream(String uid) {
-    return _recipesRef(uid)
-        .where('isFavorite', isEqualTo: true)
-        .orderBy('createdAt', descending: true)
-        .snapshots()
-        .map((snap) => snap.docs.map(Recipe.fromDocument).toList());
-  }
-
+Stream<List<Recipe>> favoritesStream(String uid) {
+  print('favoritesStream called with uid: $uid');
+  return _recipesRef(uid)
+      .where('isFavorite', isEqualTo: true)
+      .orderBy('createdAt', descending: true)
+      .snapshots()
+      .map((snap) {
+        print('favorites snapshot count: ${snap.docs.length}');
+        for (final doc in snap.docs) {
+          print('favorite recipe: ${doc.data()}');
+        }
+        return snap.docs.map(Recipe.fromDocument).toList();
+      });
+}
   /// real-time stream of recipes in a specific collection
   Stream<List<Recipe>> recipesByCollectionStream(
       String uid, String collectionId) {
