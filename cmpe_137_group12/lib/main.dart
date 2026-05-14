@@ -32,11 +32,13 @@ class RecipeOrganizerApp extends StatelessWidget {
       ],
       child: Consumer<AuthProvider>(
         builder: (context, auth, child) {
-          // Push uid to all data providers whenever auth changes
-          final uid = auth.uid;
-          context.read<RecipeProvider>().setUid(uid);
-          context.read<CollectionProvider>().setUid(uid);
-          context.read<ShoppingListProvider>().setUid(uid);
+          // Defer setUid calls until after the current build frame completes
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final uid = auth.uid;
+            context.read<RecipeProvider>().setUid(uid);
+            context.read<CollectionProvider>().setUid(uid);
+            context.read<ShoppingListProvider>().setUid(uid);
+          });
           return child!;
         },
         child: MaterialApp(
