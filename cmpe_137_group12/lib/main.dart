@@ -30,34 +30,12 @@ class RecipeOrganizerApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => CollectionProvider()),
         ChangeNotifierProvider(create: (_) => ShoppingListProvider()),
       ],
-<<<<<<< HEAD
-      child: Consumer<AuthProvider>(
-        builder: (context, auth, child) {
-          // Defer setUid calls until after the current build frame completes
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            final uid = auth.uid;
-            context.read<RecipeProvider>().setUid(uid);
-            context.read<CollectionProvider>().setUid(uid);
-            context.read<ShoppingListProvider>().setUid(uid);
-          });
-          return child!;
-        },
-        child: MaterialApp(
-          title: 'Recipe Organizer',
-          debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF4A90D9),
-            ),
-            useMaterial3: true,
-=======
       child: MaterialApp(
         title: 'Recipe Organizer',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
             seedColor: const Color(0xFF4A90D9),
->>>>>>> origin/main
           ),
           useMaterial3: true,
         ),
