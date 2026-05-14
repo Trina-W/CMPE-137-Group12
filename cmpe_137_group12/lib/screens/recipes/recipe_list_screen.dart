@@ -4,7 +4,7 @@ import '../../models/recipe.dart';
 import '../../providers/recipe_provider.dart';
 import '../../widgets/recipe_card.dart';
 import '../../widgets/empty_state.dart';
-
+import 'recipe_detail_screen.dart';
 import 'recipe_form_screen.dart';
 
 class RecipeListScreen extends StatefulWidget {
@@ -91,15 +91,15 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                             r.description.toLowerCase().contains(_searchQuery))
                         .toList();
 
-              if (allRecipes.isEmpty) {
-                return AppEmptyState(
-                  icon: Icons.menu_book_outlined,
-                  title: 'No recipes yet',
-                  subtitle: 'Tap the + button to add your first recipe.',
-                  onAction: () => _openAddRecipe(context),
-                  actionLabel: 'Add Recipe',
-                );
-              }
+                if (allRecipes.isEmpty) {
+                  return AppEmptyState(
+                    icon: Icons.menu_book_outlined,
+                    title: 'No recipes yet',
+                    subtitle: 'Tap the + button to add your first recipe.',
+                    onAction: () => _openAddRecipe(context),
+                    actionLabel: 'Add Recipe',
+                  );
+                }
 
                 if (recipes.isEmpty) {
                   return Center(
@@ -116,15 +116,21 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                   itemCount: recipes.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
-                    final recipe = recipes[index]; 
+                    final recipe = recipes[index];
                     return RecipeCard(
                       recipe: recipe,
-                      onTap: () => _openEditRecipe(context, recipe), 
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => RecipeDetailScreen(recipe: recipe),
+                        ),
+                      ),
                       onToggleFavorite: () => provider.toggleFavorite(
                         recipe.id,
                         recipe.isFavorite,
                       ),
-                      onDelete: () => _confirmDelete(context, recipe, provider),
+                      onDelete: () =>
+                          _confirmDelete(context, recipe, provider),
                     );
                   },
                 );
@@ -147,13 +153,6 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const RecipeFormScreen()),
-    );
-  }
-
-  void _openEditRecipe(BuildContext context, Recipe recipe) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => RecipeFormScreen(recipe: recipe)),
     );
   }
 
