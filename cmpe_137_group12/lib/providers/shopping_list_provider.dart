@@ -32,6 +32,9 @@ class ShoppingListProvider extends ChangeNotifier {
     String quantity = '',
     String unit = '',
   }) async {
+    print('=== addItem called ===');
+    print('=== uid: $_uid ===');
+    print('=== name: $name ===');
     if (_uid == null) return false;
     if (name.trim().isEmpty) {
       _errorMessage = 'Item name cannot be empty.';
@@ -120,7 +123,7 @@ class ShoppingListProvider extends ChangeNotifier {
     await _firestore.clearShoppingList(_uid!);
   }
 
-  // Helper functions 
+  // Helper functions
   void _setLoading(bool value) {
     _isLoading = value;
     notifyListeners();

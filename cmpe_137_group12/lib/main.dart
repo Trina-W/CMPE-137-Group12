@@ -30,6 +30,7 @@ class RecipeOrganizerApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => CollectionProvider()),
         ChangeNotifierProvider(create: (_) => ShoppingListProvider()),
       ],
+<<<<<<< HEAD
       child: Consumer<AuthProvider>(
         builder: (context, auth, child) {
           // Defer setUid calls until after the current build frame completes
@@ -49,21 +50,50 @@ class RecipeOrganizerApp extends StatelessWidget {
               seedColor: const Color(0xFF4A90D9),
             ),
             useMaterial3: true,
+=======
+      child: MaterialApp(
+        title: 'Recipe Organizer',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF4A90D9),
+>>>>>>> origin/main
           ),
-          home: const AuthGate(),
+          useMaterial3: true,
         ),
+        home: const AuthGate(),
       ),
     );
   }
 }
 
-// Watches auth state and sends user to the right screen automatically
-class AuthGate extends StatelessWidget {
+class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  String? _lastUid; // track last uid so we only call setUid when it changes
+
+  void _propagateUid(BuildContext context, String? uid) {
+    if (uid == _lastUid) return; // nothing changed, skip
+    _lastUid = uid;
+    context.read<RecipeProvider>().setUid(uid);
+    context.read<CollectionProvider>().setUid(uid);
+    context.read<ShoppingListProvider>().setUid(uid);
+  }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+
+    // Only propagate uid when it actually changes, after the frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _propagateUid(context, auth.uid);
+    });
 
     switch (auth.status) {
       case AuthStatus.authenticated:
@@ -71,7 +101,6 @@ class AuthGate extends StatelessWidget {
       case AuthStatus.unauthenticated:
         return const LoginScreen();
       case AuthStatus.unknown:
-        // Firebase is still resolving auth state
         return const Scaffold(
           body: Center(child: CircularProgressIndicator()),
         );
