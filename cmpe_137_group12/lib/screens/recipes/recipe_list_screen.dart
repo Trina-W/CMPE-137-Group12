@@ -23,12 +23,13 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.read<RecipeProvider>();
+    // context.watch ensures the UI rebuilds as soon as the UID is set in main.dart
+    final provider = context.watch<RecipeProvider>();
 
     return Scaffold(
       body: Column(
         children: [
-          // ── Search bar ─────────────────────────────────────────────
+          // ── Search Bar ─────────────────────────────────────────────
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: TextField(
@@ -58,12 +59,14 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
             ),
           ),
 
-          // ── Recipe list ────────────────────────────────────────────
+          // ── Recipe List ────────────────────────────────────────────
           Expanded(
             child: StreamBuilder<List<Recipe>>(
               stream: provider.recipesStream,
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
+                // Handle initial loading state
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
 
@@ -79,7 +82,14 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
 
                 final allRecipes = snapshot.data ?? [];
 
-                // Filter by search query
+                // ── Empty State: No recipes in Firebase ──────────────
+                if (allRecipes.isEmpty && _searchQuery.isEmpty) {
+                  return _EmptyState(
+                    onAdd: () => _openAddRecipe(context),
+                  );
+                }
+
+                // ── Filtered List: For Search ────────────────────────
                 final recipes = _searchQuery.isEmpty
                     ? allRecipes
                     : allRecipes
@@ -88,14 +98,7 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                             r.description.toLowerCase().contains(_searchQuery))
                         .toList();
 
-                // ── Empty states ───────────────────────────────────
-                if (allRecipes.isEmpty) {
-                  return _EmptyState(
-                    onAdd: () => _openAddRecipe(context),
-                  );
-                }
-
-                if (recipes.isEmpty) {
+                if (recipes.isEmpty && _searchQuery.isNotEmpty) {
                   return Center(
                     child: Text(
                       'No recipes match "$_searchQuery"',
@@ -104,20 +107,21 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                   );
                 }
 
-                // ── Recipe cards ───────────────────────────────────
+                // ── Render List ──────────────────────────────────────
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
                   itemCount: recipes.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
+                    final recipe = recipes[index];
                     return _RecipeCard(
-                      recipe: recipes[index],
-                      onTap: () => _openEditRecipe(context, recipes[index]),
-                      onDelete: () =>
-                          _confirmDelete(context, recipes[index], provider),
+                      key: ValueKey(recipe.id), // Stability during updates
+                      recipe: recipe,
+                      onTap: () => _openEditRecipe(context, recipe),
+                      onDelete: () => _confirmDelete(context, recipe, provider),
                       onToggleFavorite: () => provider.toggleFavorite(
-                        recipes[index].id,
-                        recipes[index].isFavorite,
+                        recipe.id,
+                        recipe.isFavorite,
                       ),
                     );
                   },
@@ -127,8 +131,6 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
           ),
         ],
       ),
-
-      // ── FAB to add recipe ────────────────────────────────────────
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openAddRecipe(context),
         tooltip: 'Add Recipe',
@@ -173,17 +175,12 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
     );
 
     if (confirmed == true && context.mounted) {
-      final success = await provider.deleteRecipe(recipe.id);
-      if (!success && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to delete recipe.')),
-        );
-      }
+      await provider.deleteRecipe(recipe.id);
     }
   }
 }
 
-// ── Recipe Card ──────────────────────────────────────────────────────────────
+// ── Recipe Card Widget ───────────────────────────────────────────────────────
 class _RecipeCard extends StatelessWidget {
   final Recipe recipe;
   final VoidCallback onTap;
@@ -191,6 +188,7 @@ class _RecipeCard extends StatelessWidget {
   final VoidCallback onToggleFavorite;
 
   const _RecipeCard({
+    super.key,
     required this.recipe,
     required this.onTap,
     required this.onDelete,
@@ -225,7 +223,6 @@ class _RecipeCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              // Image / placeholder
               Container(
                 width: 72,
                 height: 72,
@@ -240,8 +237,6 @@ class _RecipeCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 14),
-
-              // Info
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,20 +280,9 @@ class _RecipeCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (recipe.description.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        recipe.description,
-                        style: TextStyle(fontSize: 12, color: Colors.grey[500]),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
                   ],
                 ),
               ),
-
-              // Actions
               Column(
                 children: [
                   IconButton(
@@ -310,15 +294,11 @@ class _RecipeCard extends StatelessWidget {
                       size: 22,
                     ),
                     onPressed: onToggleFavorite,
-                    tooltip: recipe.isFavorite
-                        ? 'Remove from favorites'
-                        : 'Add to favorites',
                   ),
                   IconButton(
                     icon: Icon(Icons.delete_outline,
                         color: Colors.red[300], size: 20),
                     onPressed: onDelete,
-                    tooltip: 'Delete',
                   ),
                 ],
               ),
@@ -330,10 +310,10 @@ class _RecipeCard extends StatelessWidget {
   }
 }
 
-// ── Empty state ──────────────────────────────────────────────────────────────
+// ── Empty State Widget ───────────────────────────────────────────────────────
 class _EmptyState extends StatelessWidget {
   final VoidCallback onAdd;
-  const _EmptyState({required this.onAdd});
+  const _EmptyState({super.key, required this.onAdd});
 
   @override
   Widget build(BuildContext context) {
@@ -348,9 +328,8 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 20),
             Text(
               'No recipes yet',
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.grey[600],
-              ),
+              style:
+                  theme.textTheme.titleLarge?.copyWith(color: Colors.grey[600]),
             ),
             const SizedBox(height: 8),
             Text(
