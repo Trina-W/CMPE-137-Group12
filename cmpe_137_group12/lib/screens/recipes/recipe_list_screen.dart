@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/recipe.dart';
 import '../../providers/recipe_provider.dart';
+import '../../widgets/recipe_card.dart';
+import '../../widgets/empty_state.dart';
+
 import 'recipe_form_screen.dart';
 
 class RecipeListScreen extends StatefulWidget {
@@ -23,7 +26,7 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.read<RecipeProvider>();
+    final provider = context.watch<RecipeProvider>();
 
     return Scaffold(
       body: Column(
@@ -88,12 +91,15 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                             r.description.toLowerCase().contains(_searchQuery))
                         .toList();
 
-                // ── Empty states ───────────────────────────────────
-                if (allRecipes.isEmpty) {
-                  return _EmptyState(
-                    onAdd: () => _openAddRecipe(context),
-                  );
-                }
+              if (allRecipes.isEmpty) {
+                return AppEmptyState(
+                  icon: Icons.menu_book_outlined,
+                  title: 'No recipes yet',
+                  subtitle: 'Tap the + button to add your first recipe.',
+                  onAction: () => _openAddRecipe(context),
+                  actionLabel: 'Add Recipe',
+                );
+              }
 
                 if (recipes.isEmpty) {
                   return Center(
@@ -110,15 +116,13 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                   itemCount: recipes.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
-                    return _RecipeCard(
-                      recipe: recipes[index],
-                      onTap: () => _openEditRecipe(context, recipes[index]),
-                      onDelete: () =>
-                          _confirmDelete(context, recipes[index], provider),
-                      onToggleFavorite: () => provider.toggleFavorite(
-                        recipes[index].id,
-                        recipes[index].isFavorite,
-                      ),
+                    return RecipeCard(
+                        recipe: recipes[index],
+                        onToggleFavorite: () => provider.toggleFavorite(
+                          recipes[index].id,
+                          recipes[index].isFavorite,
+                        ),
+                        onDelete: () => _confirmDelete(context, recipes[index], provider),
                     );
                   },
                 );
@@ -324,47 +328,6 @@ class _RecipeCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-// ── Empty state ──────────────────────────────────────────────────────────────
-class _EmptyState extends StatelessWidget {
-  final VoidCallback onAdd;
-  const _EmptyState({required this.onAdd});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.menu_book_outlined, size: 72, color: Colors.grey[300]),
-            const SizedBox(height: 20),
-            Text(
-              'No recipes yet',
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.grey[600],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Tap the + button to add your first recipe.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey[500]),
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: onAdd,
-              icon: const Icon(Icons.add),
-              label: const Text('Add Recipe'),
-            ),
-          ],
         ),
       ),
     );
