@@ -6,6 +6,7 @@ import '../../providers/collection_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../widgets/recipe_card.dart';
 import '../../widgets/empty_state.dart';
+import '../recipes/recipe_detail_screen.dart';
 
 class CollectionsScreen extends StatelessWidget {
   const CollectionsScreen({super.key});
@@ -61,7 +62,6 @@ class _FavoritesTabState extends State<_FavoritesTab> {
 
     return Column(
       children: [
-        // Search bar
         _SearchBar(
           controller: _searchController,
           query: _searchQuery,
@@ -71,7 +71,6 @@ class _FavoritesTabState extends State<_FavoritesTab> {
             setState(() => _searchQuery = '');
           },
         ),
-
         Expanded(
           child: StreamBuilder<List<Recipe>>(
             stream: recipeProvider.favoritesStream,
@@ -96,8 +95,7 @@ class _FavoritesTabState extends State<_FavoritesTab> {
                 return const AppEmptyState(
                   icon: Icons.favorite_border_rounded,
                   title: 'No favorites yet',
-                  subtitle:
-                      'Tap the heart icon on any recipe to add it here.',
+                  subtitle: 'Tap the heart icon on any recipe to add it here.',
                 );
               }
 
@@ -118,11 +116,16 @@ class _FavoritesTabState extends State<_FavoritesTab> {
                   final recipe = filtered[index];
                   return RecipeCard(
                     recipe: recipe,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => RecipeDetailScreen(recipe: recipe),
+                      ),
+                    ),
                     onToggleFavorite: () => context
                         .read<RecipeProvider>()
                         .toggleFavorite(recipe.id, recipe.isFavorite),
-                    onDelete: () =>
-                        _confirmDelete(context, recipe),
+                    onDelete: () => _confirmDelete(context, recipe),
                   );
                 },
               );
@@ -145,8 +148,7 @@ class _FavoritesTabState extends State<_FavoritesTab> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style:
-                FilledButton.styleFrom(backgroundColor: Colors.red[700]),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red[700]),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -249,7 +251,6 @@ class _CollectionsTab extends StatelessWidget {
   }
 }
 
-
 class _CollectionCard extends StatelessWidget {
   final RecipeCollection collection;
 
@@ -297,13 +298,11 @@ class _CollectionCard extends StatelessWidget {
                       ?.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
-              // Rename
               IconButton(
                 icon: const Icon(Icons.edit_outlined, size: 20),
                 tooltip: 'Rename',
                 onPressed: () => _showRenameDialog(context),
               ),
-              // Delete
               IconButton(
                 icon: Icon(Icons.delete_outline,
                     size: 20, color: Colors.red[400]),
@@ -365,8 +364,7 @@ class _CollectionCard extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style:
-                FilledButton.styleFrom(backgroundColor: Colors.red[700]),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red[700]),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -380,7 +378,6 @@ class _CollectionCard extends StatelessWidget {
     }
   }
 }
-
 
 class CollectionDetailScreen extends StatefulWidget {
   final RecipeCollection collection;
@@ -421,7 +418,6 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
           ),
           Expanded(
             child: StreamBuilder<List<Recipe>>(
-              // recipesByCollection wired to FirestoreService.recipesByCollectionStream
               stream: recipeProvider.recipesByCollection(widget.collection.id),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
@@ -436,12 +432,8 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                     ? all
                     : all
                         .where((r) =>
-                            r.title
-                                .toLowerCase()
-                                .contains(_searchQuery) ||
-                            r.description
-                                .toLowerCase()
-                                .contains(_searchQuery))
+                            r.title.toLowerCase().contains(_searchQuery) ||
+                            r.description.toLowerCase().contains(_searchQuery))
                         .toList();
 
                 if (all.isEmpty) {
@@ -470,6 +462,12 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                     final recipe = filtered[index];
                     return RecipeCard(
                       recipe: recipe,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => RecipeDetailScreen(recipe: recipe),
+                        ),
+                      ),
                       onToggleFavorite: () => recipeProvider.toggleFavorite(
                           recipe.id, recipe.isFavorite),
                       onDelete: () => _confirmRemove(context, recipe),
@@ -513,7 +511,6 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
   }
 }
 
-// helpers
 class _SearchBar extends StatelessWidget {
   final TextEditingController controller;
   final String query;

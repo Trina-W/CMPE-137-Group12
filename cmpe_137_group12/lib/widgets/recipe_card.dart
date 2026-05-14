@@ -3,9 +3,7 @@ import '../models/recipe.dart';
 
 /// Reusable recipe card used in RecipeListScreen, CollectionsScreen,
 /// and CollectionDetailScreen.
-///
-/// [onTap] opens the recipe detail/edit screen — tapping the image or info area.
-/// [deleteLabel] and [deleteIcon] let callers customize the delete action.
+
 class RecipeCard extends StatelessWidget {
   final Recipe recipe;
   final VoidCallback onToggleFavorite;
@@ -45,14 +43,15 @@ class RecipeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: Colors.grey[200]!),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            // Thumbnail — tappable
-            GestureDetector(
-              onTap: onTap,
-              child: Container(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              // Thumbnail
+              Container(
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
@@ -65,13 +64,10 @@ class RecipeCard extends StatelessWidget {
                   size: 32,
                 ),
               ),
-            ),
-            const SizedBox(width: 14),
+              const SizedBox(width: 14),
 
-            // Info — tappable
-            Expanded(
-              child: GestureDetector(
-                onTap: onTap,
+              // Info
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -113,32 +109,31 @@ class RecipeCard extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
 
-            // Actions — favorite + delete (not tappable for nav)
-            Column(
-              children: [
-                IconButton(
-                  icon: Icon(
-                    recipe.isFavorite
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    color: recipe.isFavorite ? Colors.red : Colors.grey,
-                    size: 22,
+              Column(
+                children: [
+                  IconButton(
+                    icon: Icon(
+                      recipe.isFavorite
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      color: recipe.isFavorite ? Colors.red : Colors.grey,
+                      size: 22,
+                    ),
+                    onPressed: onToggleFavorite,
+                    tooltip: recipe.isFavorite
+                        ? 'Remove from favorites'
+                        : 'Add to favorites',
                   ),
-                  onPressed: onToggleFavorite,
-                  tooltip: recipe.isFavorite
-                      ? 'Remove from favorites'
-                      : 'Add to favorites',
-                ),
-                IconButton(
-                  icon: Icon(deleteIcon, color: Colors.red[300], size: 20),
-                  onPressed: onDelete,
-                  tooltip: deleteLabel,
-                ),
-              ],
-            ),
-          ],
+                  IconButton(
+                    icon: Icon(deleteIcon, color: Colors.red[300], size: 20),
+                    onPressed: onDelete,
+                    tooltip: deleteLabel,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
