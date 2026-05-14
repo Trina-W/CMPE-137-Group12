@@ -57,7 +57,7 @@ class _FavoritesTabState extends State<_FavoritesTab> {
 
   @override
   Widget build(BuildContext context) {
-    final recipeProvider = context.read<RecipeProvider>();
+    final recipeProvider = context.watch<RecipeProvider>();
 
     return Column(
       children: [

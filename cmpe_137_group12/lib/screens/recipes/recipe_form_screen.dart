@@ -1,21 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/recipe.dart';
+import '../../models/collection.dart';
 import '../../providers/recipe_provider.dart';
+import '../../providers/collection_provider.dart';
 
-/// Recipe form screen — handles both creating and editing a recipe.
-/// Pass [recipe] to pre-fill the form for editing. Leave null for a new recipe.
-///
-/// Usage:
-///   // Create new recipe
-///   Navigator.push(context, MaterialPageRoute(
-///     builder: (_) => const RecipeFormScreen(),
-///   ));
-///
-///   // Edit existing recipe
-///   Navigator.push(context, MaterialPageRoute(
-///     builder: (_) => RecipeFormScreen(recipe: existingRecipe),
-///   ));
 class RecipeFormScreen extends StatefulWidget {
   final Recipe? recipe;
 
@@ -28,16 +17,15 @@ class RecipeFormScreen extends StatefulWidget {
 class _RecipeFormScreenState extends State<RecipeFormScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  // Controllers
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
   late final TextEditingController _cookTimeController;
   late final TextEditingController _servingsController;
 
-  // State
   late String _difficulty;
   late List<Ingredient> _ingredients;
   late List<String> _steps;
+  late List<String> _selectedCollectionIds;
 
   bool get _isEditing => widget.recipe != null;
 
@@ -45,8 +33,6 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
   void initState() {
     super.initState();
     final r = widget.recipe;
-
-    // Pre-fill fields if editing
     _titleController = TextEditingController(text: r?.title ?? '');
     _descriptionController = TextEditingController(text: r?.description ?? '');
     _cookTimeController =
@@ -56,6 +42,7 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
     _difficulty = r?.difficulty ?? 'Easy';
     _ingredients = r != null ? List.from(r.ingredients) : [];
     _steps = r != null ? List.from(r.steps) : [];
+    _selectedCollectionIds = r != null ? List.from(r.collectionIds) : [];
   }
 
   @override
@@ -66,8 +53,6 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
     _servingsController.dispose();
     super.dispose();
   }
-
-  // Submit
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -93,7 +78,7 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
       ingredients: _ingredients,
       steps: _steps,
       isFavorite: widget.recipe?.isFavorite ?? false,
-      collectionIds: widget.recipe?.collectionIds ?? [],
+      collectionIds: _selectedCollectionIds,
       createdAt: widget.recipe?.createdAt ?? now,
       updatedAt: now,
     );
@@ -118,19 +103,40 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
     );
   }
 
-  // Ingredient helpers
 
-  void _addIngredient() {
-    _showIngredientDialog();
+  void _openCollectionsSheet() async {
+    final collections = await _getCollections();
+    if (!mounted) return;
+
+    // Work on a copy so cancelling doesn't affect state
+    final tempSelected = List<String>.from(_selectedCollectionIds);
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => _CollectionsBottomSheet(
+        collections: collections,
+        selectedIds: tempSelected,
+        onDone: (selected) {
+          setState(() => _selectedCollectionIds = selected);
+        },
+      ),
+    );
   }
 
-  void _editIngredient(int index) {
-    _showIngredientDialog(index: index);
+  Future<List<RecipeCollection>> _getCollections() async {
+    final provider = context.read<CollectionProvider>();
+    final stream = provider.collectionsStream;
+    return await stream.first;
   }
 
-  void _removeIngredient(int index) {
-    setState(() => _ingredients.removeAt(index));
-  }
+  void _addIngredient() => _showIngredientDialog();
+  void _editIngredient(int index) => _showIngredientDialog(index: index);
+  void _removeIngredient(int index) =>
+      setState(() => _ingredients.removeAt(index));
 
   void _showIngredientDialog({int? index}) {
     final existing = index != null ? _ingredients[index] : null;
@@ -215,17 +221,9 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
 
   // Step helpers
 
-  void _addStep() {
-    _showStepDialog();
-  }
-
-  void _editStep(int index) {
-    _showStepDialog(index: index);
-  }
-
-  void _removeStep(int index) {
-    setState(() => _steps.removeAt(index));
-  }
+  void _addStep() => _showStepDialog();
+  void _editStep(int index) => _showStepDialog(index: index);
+  void _removeStep(int index) => setState(() => _steps.removeAt(index));
 
   void _showStepDialog({int? index}) {
     final controller =
@@ -271,7 +269,7 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
     );
   }
 
-  // ── Build ──────────────────────────────────────────────────────────
+  // Build 
 
   @override
   Widget build(BuildContext context) {
@@ -310,7 +308,7 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
           padding: const EdgeInsets.all(16),
           children: [
 
-            // ── Basic Info ───────────────────────────────────────────
+            // Basic Info
             _SectionHeader(title: 'Basic Info'),
             const SizedBox(height: 12),
 
@@ -376,7 +374,6 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Difficulty selector
             DropdownButtonFormField<String>(
               value: _difficulty,
               decoration: const InputDecoration(
@@ -390,7 +387,34 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
             ),
             const SizedBox(height: 28),
 
-            // Ingredients
+            // Collections 
+            _SectionHeader(title: 'Collections'),
+            const SizedBox(height: 8),
+
+            // Show selected collection chips
+            if (_selectedCollectionIds.isNotEmpty)
+              _SelectedCollectionChips(
+                selectedIds: _selectedCollectionIds,
+                onRemove: (id) =>
+                    setState(() => _selectedCollectionIds.remove(id)),
+              ),
+
+            const SizedBox(height: 8),
+
+            // Button to open bottom sheet
+            OutlinedButton.icon(
+              onPressed: _openCollectionsSheet,
+              icon: const Icon(Icons.collections_bookmark_outlined),
+              label: Text(_selectedCollectionIds.isEmpty
+                  ? 'Add to Collection'
+                  : 'Edit Collections'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+            const SizedBox(height: 28),
+
+            // Ingredients 
             _SectionHeader(
               title: 'Ingredients',
               trailing: TextButton.icon(
@@ -417,23 +441,18 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
                 },
                 itemBuilder: (context, index) {
                   final ingredient = _ingredients[index];
-                  final subtitle = [
-                    ingredient.quantity,
-                    ingredient.unit,
-                  ].where((s) => s.isNotEmpty).join(' ');
-
+                  final subtitle = [ingredient.quantity, ingredient.unit]
+                      .where((s) => s.isNotEmpty)
+                      .join(' ');
                   return ListTile(
                     key: ValueKey('ingredient_$index'),
                     leading: CircleAvatar(
                       radius: 14,
                       backgroundColor: theme.colorScheme.primaryContainer,
-                      child: Text(
-                        '${index + 1}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: theme.colorScheme.onPrimaryContainer,
-                        ),
-                      ),
+                      child: Text('${index + 1}',
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: theme.colorScheme.onPrimaryContainer)),
                     ),
                     title: Text(ingredient.name),
                     subtitle: subtitle.isNotEmpty ? Text(subtitle) : null,
@@ -457,7 +476,7 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
               ),
             const SizedBox(height: 28),
 
-            // Steps
+            //  Steps 
             _SectionHeader(
               title: 'Steps',
               trailing: TextButton.icon(
@@ -488,13 +507,10 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
                     leading: CircleAvatar(
                       radius: 14,
                       backgroundColor: theme.colorScheme.secondaryContainer,
-                      child: Text(
-                        '${index + 1}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: theme.colorScheme.onSecondaryContainer,
-                        ),
-                      ),
+                      child: Text('${index + 1}',
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: theme.colorScheme.onSecondaryContainer)),
                     ),
                     title: Text(_steps[index]),
                     trailing: Row(
@@ -536,7 +552,179 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
   }
 }
 
-// Helper widgets
+// Collections Bottom Sheet 
+
+class _CollectionsBottomSheet extends StatefulWidget {
+  final List<RecipeCollection> collections;
+  final List<String> selectedIds;
+  final ValueChanged<List<String>> onDone;
+
+  const _CollectionsBottomSheet({
+    required this.collections,
+    required this.selectedIds,
+    required this.onDone,
+  });
+
+  @override
+  State<_CollectionsBottomSheet> createState() =>
+      _CollectionsBottomSheetState();
+}
+
+class _CollectionsBottomSheetState extends State<_CollectionsBottomSheet> {
+  late List<String> _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = List.from(widget.selectedIds);
+  }
+
+  void _toggle(String id) {
+    setState(() {
+      if (_selected.contains(id)) {
+        _selected.remove(id);
+      } else {
+        _selected.add(id);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Handle bar
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Title row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Add to Collections',
+                style: theme.textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              FilledButton(
+                onPressed: () {
+                  widget.onDone(_selected);
+                  Navigator.pop(context);
+                },
+                child: const Text('Done'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
+          Text(
+            'Select which collections this recipe belongs to.',
+            style: TextStyle(color: Colors.grey[600], fontSize: 13),
+          ),
+          const SizedBox(height: 16),
+
+          // Collection chips — scrollable if many
+          if (widget.collections.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Center(
+                child: Text(
+                  'No collections yet.\nCreate one in the Collections tab first.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey[500]),
+                ),
+              ),
+            )
+          else
+            Flexible(
+              child: SingleChildScrollView(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: widget.collections.map((collection) {
+                    final isSelected = _selected.contains(collection.id);
+                    return FilterChip(
+                      label: Text(collection.name),
+                      selected: isSelected,
+                      onSelected: (_) => _toggle(collection.id),
+                      avatar: Icon(
+                        Icons.collections_bookmark_rounded,
+                        size: 16,
+                        color: isSelected
+                            ? theme.colorScheme.onSecondaryContainer
+                            : Colors.grey,
+                      ),
+                      selectedColor: theme.colorScheme.secondaryContainer,
+                      checkmarkColor: theme.colorScheme.onSecondaryContainer,
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// Selected Collection Chips
+
+class _SelectedCollectionChips extends StatelessWidget {
+  final List<String> selectedIds;
+  final ValueChanged<String> onRemove;
+
+  const _SelectedCollectionChips({
+    required this.selectedIds,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final collectionProvider = context.watch<CollectionProvider>();
+
+    return StreamBuilder<List<RecipeCollection>>(
+      stream: collectionProvider.collectionsStream,
+      builder: (context, snapshot) {
+        final collections = snapshot.data ?? [];
+        final selected = collections
+            .where((c) => selectedIds.contains(c.id))
+            .toList();
+
+        if (selected.isEmpty) return const SizedBox.shrink();
+
+        return Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: selected.map((c) {
+            return Chip(
+              label: Text(c.name),
+              avatar: const Icon(Icons.collections_bookmark_rounded, size: 14),
+              deleteIcon: const Icon(Icons.close, size: 14),
+              onDeleted: () => onRemove(c.id),
+            );
+          }).toList(),
+        );
+      },
+    );
+  }
+}
+
+// Helper widgets 
 
 class _SectionHeader extends StatelessWidget {
   final String title;
