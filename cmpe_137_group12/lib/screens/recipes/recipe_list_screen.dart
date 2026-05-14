@@ -23,12 +23,14 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.read<RecipeProvider>();
+    // context.watch is critical here: it ensures the screen rebuilds
+    // when RecipeProvider.setUid() is called in your AuthGate.
+    final provider = context.watch<RecipeProvider>();
 
     return Scaffold(
       body: Column(
         children: [
-          // ── Search bar ─────────────────────────────────────────────
+          // ── Search Bar ─────────────────────────────────────────────
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: TextField(
@@ -58,12 +60,14 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
             ),
           ),
 
-          // ── Recipe list ────────────────────────────────────────────
+          // ── Recipe List ────────────────────────────────────────────
           Expanded(
             child: StreamBuilder<List<Recipe>>(
               stream: provider.recipesStream,
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
+                // Show loading indicator only during the initial fetch.
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
 
@@ -79,7 +83,14 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
 
                 final allRecipes = snapshot.data ?? [];
 
-                // Filter by search query
+                // ── Empty State: No recipes found in Firebase for this user.
+                if (allRecipes.isEmpty && _searchQuery.isEmpty) {
+                  return _EmptyState(
+                    onAdd: () => _openAddRecipe(context),
+                  );
+                }
+
+                // ── Filtering Logic ──────────────────────────────────
                 final recipes = _searchQuery.isEmpty
                     ? allRecipes
                     : allRecipes
@@ -88,14 +99,7 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                             r.description.toLowerCase().contains(_searchQuery))
                         .toList();
 
-                // ── Empty states ───────────────────────────────────
-                if (allRecipes.isEmpty) {
-                  return _EmptyState(
-                    onAdd: () => _openAddRecipe(context),
-                  );
-                }
-
-                if (recipes.isEmpty) {
+                if (recipes.isEmpty && _searchQuery.isNotEmpty) {
                   return Center(
                     child: Text(
                       'No recipes match "$_searchQuery"',
@@ -104,20 +108,21 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                   );
                 }
 
-                // ── Recipe cards ───────────────────────────────────
+                // ── List Rendering ───────────────────────────────────
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
                   itemCount: recipes.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
+                    final recipe = recipes[index];
                     return _RecipeCard(
-                      recipe: recipes[index],
-                      onTap: () => _openEditRecipe(context, recipes[index]),
-                      onDelete: () =>
-                          _confirmDelete(context, recipes[index], provider),
+                      key: ValueKey(recipe.id), // Key maintains list state.
+                      recipe: recipe,
+                      onTap: () => _openEditRecipe(context, recipe),
+                      onDelete: () => _confirmDelete(context, recipe, provider),
                       onToggleFavorite: () => provider.toggleFavorite(
-                        recipes[index].id,
-                        recipes[index].isFavorite,
+                        recipe.id,
+                        recipe.isFavorite,
                       ),
                     );
                   },
@@ -127,8 +132,6 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
           ),
         ],
       ),
-
-      // ── FAB to add recipe ────────────────────────────────────────
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openAddRecipe(context),
         tooltip: 'Add Recipe',
@@ -173,12 +176,7 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
     );
 
     if (confirmed == true && context.mounted) {
-      final success = await provider.deleteRecipe(recipe.id);
-      if (!success && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to delete recipe.')),
-        );
-      }
+      await provider.deleteRecipe(recipe.id);
     }
   }
 }
@@ -191,6 +189,7 @@ class _RecipeCard extends StatelessWidget {
   final VoidCallback onToggleFavorite;
 
   const _RecipeCard({
+    super.key,
     required this.recipe,
     required this.onTap,
     required this.onDelete,
@@ -225,23 +224,33 @@ class _RecipeCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              // Image / placeholder
+              // ── Image Handling ───────────────────────────
               Container(
                 width: 72,
                 height: 72,
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primaryContainer,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  Icons.restaurant_rounded,
-                  color: theme.colorScheme.primary,
-                  size: 32,
-                ),
+                child: recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty
+                    ? Image.network(
+                        recipe.imageUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Icon(
+                          Icons.restaurant_rounded,
+                          color: theme.colorScheme.primary,
+                        ),
+                      )
+                    : Icon(
+                        Icons.restaurant_rounded,
+                        color: theme.colorScheme.primary,
+                        size: 32,
+                      ),
               ),
               const SizedBox(width: 14),
 
-              // Info
+              // ── Recipe Info ────────────────────────────────────────
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,20 +294,11 @@ class _RecipeCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (recipe.description.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        recipe.description,
-                        style: TextStyle(fontSize: 12, color: Colors.grey[500]),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
                   ],
                 ),
               ),
 
-              // Actions
+              // ── Quick Actions ──────────────────────────────────────
               Column(
                 children: [
                   IconButton(
@@ -310,15 +310,11 @@ class _RecipeCard extends StatelessWidget {
                       size: 22,
                     ),
                     onPressed: onToggleFavorite,
-                    tooltip: recipe.isFavorite
-                        ? 'Remove from favorites'
-                        : 'Add to favorites',
                   ),
                   IconButton(
                     icon: Icon(Icons.delete_outline,
                         color: Colors.red[300], size: 20),
                     onPressed: onDelete,
-                    tooltip: 'Delete',
                   ),
                 ],
               ),
@@ -330,10 +326,10 @@ class _RecipeCard extends StatelessWidget {
   }
 }
 
-// ── Empty state ──────────────────────────────────────────────────────────────
+// ── Empty State ──────────────────────────────────────────────────────────────
 class _EmptyState extends StatelessWidget {
   final VoidCallback onAdd;
-  const _EmptyState({required this.onAdd});
+  const _EmptyState({super.key, required this.onAdd});
 
   @override
   Widget build(BuildContext context) {
